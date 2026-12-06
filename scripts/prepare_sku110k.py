@@ -4,11 +4,13 @@ CSV rows: image,x1,y1,x2,y2,class,img_w,img_h
 Output:   <out>/images/{train,val,test}/*.jpg  (symlinks, no copy)
           <out>/labels/{train,val,test}/*.txt  (class xc yc w h, normalized)
           <out>/data.yaml, <out>/audit.json
+Images listed in scripts/sku110k_exclude.csv (near-duplicates, partial labels) are skipped.
 
 Usage: uv run python scripts/prepare_sku110k.py ~/Downloads/SKU110K_fixed data/sku110k
 """
 import csv
 import json
+import shutil
 import sys
 from collections import Counter, defaultdict
 from concurrent.futures import ProcessPoolExecutor
@@ -16,6 +18,7 @@ from pathlib import Path
 
 from PIL import Image
 
+EXCLUDE = Path(__file__).with_name("sku110k_exclude.csv")
 CLIP_TOL = 16  # px; SKU-110K boxes overshoot edges by <=9px (annotation slop) -> clip; beyond this = real error, drop
 
 
@@ -50,6 +53,7 @@ def main(src, out):
     src, out = Path(src).expanduser(), Path(out)
     img_dir = src / "images"
     audit = {}
+    exclude = {l.split(",")[0] for l in EXCLUDE.read_text().splitlines()[3:] if l}
 
     for split in ("train", "val", "test"):
         rows = defaultdict(list)
@@ -61,13 +65,17 @@ def main(src, out):
         with ProcessPoolExecutor() as ex:
             sizes = dict(zip(names, ex.map(check_image, [img_dir / n for n in names], chunksize=32)))
 
-        (out / "images" / split).mkdir(parents=True, exist_ok=True)
-        (out / "labels" / split).mkdir(parents=True, exist_ok=True)
+        for sub in ("images", "labels"):  # rebuild from scratch so stale files never survive
+            shutil.rmtree(out / sub / split, ignore_errors=True)
+            (out / sub / split).mkdir(parents=True)
         stats = Counter()
         max_err = 0.0
         per_image = []
 
         for name in names:
+            if name in exclude:
+                stats["images_excluded"] += 1
+                continue
             size = sizes[name]
             if size is None:
                 stats["images_missing_or_corrupt"] += 1
