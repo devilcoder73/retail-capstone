@@ -19,7 +19,7 @@ Datasets, weights and `runs/` are never committed. Keep them on Google Drive.
 ## Local setup
 
 ```bash
-git clone https://github.com/<owner>/retail-capstone.git
+git clone https://github.com/devilcoder73/retail-capstone.git
 cd retail-capstone
 uv sync            # or: python -m venv .venv && pip install pillow
 ```
@@ -29,7 +29,7 @@ uv sync            # or: python -m venv .venv && pip install pillow
 1. **One-time:** upload `SKU110K_fixed.tar.gz` (11 GB) to `My Drive/retail-capstone/`.
    Shared Drive folder: whoever owns it shares it, and each member adds a shortcut to the same path.
 2. Open `notebooks/00_colab_setup.ipynb` in Colab: **File → Open notebook → GitHub tab**, then paste the repo URL.
-   Or use `https://colab.research.google.com/github/<owner>/retail-capstone/blob/main/notebooks/00_colab_setup.ipynb`.
+   Or use `https://colab.research.google.com/github/devilcoder73/retail-capstone/blob/main/notebooks/00_colab_setup.ipynb`.
 3. **Private repo:** create a GitHub fine-grained token (read/write *Contents* on this repo only). Add it in Colab's
    🔑 **Secrets** panel as `GH_TOKEN` and allow notebook access. Never paste a token into a cell.
 4. Run **Runtime → Change runtime type → GPU**, then run all cells. The notebook clones the repo, copies the dataset
