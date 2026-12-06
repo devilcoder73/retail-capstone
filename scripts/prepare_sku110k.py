@@ -1,0 +1,127 @@
+"""D1: audit SKU-110K annotations and build a one-class YOLO dataset.
+
+CSV rows: image,x1,y1,x2,y2,class,img_w,img_h
+Output:   <out>/images/{train,val,test}/*.jpg  (symlinks, no copy)
+          <out>/labels/{train,val,test}/*.txt  (class xc yc w h, normalized)
+          <out>/data.yaml, <out>/audit.json
+
+Usage: uv run python scripts/prepare_sku110k.py ~/Downloads/SKU110K_fixed data/sku110k
+"""
+import csv
+import json
+import sys
+from collections import Counter, defaultdict
+from concurrent.futures import ProcessPoolExecutor
+from pathlib import Path
+
+from PIL import Image
+
+CLIP_TOL = 2  # px; boxes overshooting the image by <= this are clipped, beyond it dropped
+
+
+def check_image(path):
+    """Return (w, h) after a full decode, or None if the file is corrupt/truncated."""
+    try:
+        with Image.open(path) as im:
+            im.load()
+            return im.size
+    except Exception:
+        return None
+
+
+def box_to_yolo(x1, y1, x2, y2, w, h):
+    """Validate/clip one xyxy box. Returns (xc, yc, bw, bh) normalized, or a reason string."""
+    if min(x1, y1) < -CLIP_TOL or x2 > w + CLIP_TOL or y2 > h + CLIP_TOL:
+        return "out_of_bounds"
+    x1, y1, x2, y2 = max(0, x1), max(0, y1), min(w, x2), min(h, y2)
+    if x2 - x1 < 1 or y2 - y1 < 1:
+        return "degenerate"
+    return ((x1 + x2) / 2 / w, (y1 + y2) / 2 / h, (x2 - x1) / w, (y2 - y1) / h)
+
+
+def roundtrip_err(yolo, xyxy, w, h):
+    """Max pixel error after writing with 6 decimals and reconstructing xyxy."""
+    xc, yc, bw, bh = (round(v, 6) for v in yolo)
+    back = ((xc - bw / 2) * w, (yc - bh / 2) * h, (xc + bw / 2) * w, (yc + bh / 2) * h)
+    return max(abs(a - b) for a, b in zip(back, xyxy))
+
+
+def main(src, out):
+    src, out = Path(src).expanduser(), Path(out)
+    img_dir = src / "images"
+    audit = {}
+
+    for split in ("train", "val", "test"):
+        rows = defaultdict(list)
+        with open(src / "annotations" / f"annotations_{split}.csv") as f:
+            for r in csv.reader(f):
+                rows[r[0]].append(r)
+
+        names = sorted(rows)
+        with ProcessPoolExecutor() as ex:
+            sizes = dict(zip(names, ex.map(check_image, [img_dir / n for n in names], chunksize=32)))
+
+        (out / "images" / split).mkdir(parents=True, exist_ok=True)
+        (out / "labels" / split).mkdir(parents=True, exist_ok=True)
+        stats = Counter()
+        max_err = 0.0
+        per_image = []
+
+        for name in names:
+            size = sizes[name]
+            if size is None:
+                stats["images_missing_or_corrupt"] += 1
+                continue
+            w, h = size
+            lines = []
+            for r in rows[name]:
+                if (int(r[6]), int(r[7])) != (w, h):
+                    stats["csv_size_mismatch"] += 1  # trust the real file size
+                xyxy = tuple(float(v) for v in r[1:5])
+                res = box_to_yolo(*xyxy, w, h)
+                if isinstance(res, str):
+                    stats[f"box_{res}"] += 1
+                    continue
+                if xyxy != (max(0, xyxy[0]), max(0, xyxy[1]), min(w, xyxy[2]), min(h, xyxy[3])):
+                    stats["box_clipped"] += 1
+                else:
+                    max_err = max(max_err, roundtrip_err(res, xyxy, w, h))
+                lines.append("0 " + " ".join(f"{v:.6f}" for v in res))
+            if not lines:
+                stats["images_no_valid_boxes"] += 1
+                continue
+            link = out / "images" / split / name
+            if not link.exists():
+                link.symlink_to(img_dir / name)
+            (out / "labels" / split / (Path(name).stem + ".txt")).write_text("\n".join(lines) + "\n")
+            stats["images_kept"] += 1
+            stats["boxes_kept"] += len(lines)
+            per_image.append(len(lines))
+
+        per_image.sort()
+        stats.update(images_in_csv=len(names), boxes_in_csv=sum(map(len, rows.values())))
+        audit[split] = dict(
+            stats,
+            max_roundtrip_px=round(max_err, 4),
+            boxes_per_image={"min": per_image[0], "median": per_image[len(per_image) // 2], "max": per_image[-1]},
+        )
+        assert max_err <= 1.0, f"{split}: round-trip error {max_err}px > 1px"
+
+    (out / "data.yaml").write_text(
+        f"path: {out.resolve()}\ntrain: images/train\nval: images/val\ntest: images/test\nnames:\n  0: product\n"
+    )
+    (out / "audit.json").write_text(json.dumps(audit, indent=2))
+    print(json.dumps(audit, indent=2))
+
+
+def selftest():
+    assert box_to_yolo(0, 0, 50, 100, 100, 100) == (0.25, 0.5, 0.5, 1.0)
+    assert box_to_yolo(-1, 0, 50, 101, 100, 100) == (0.25, 0.5, 0.5, 1.0)  # clipped within tolerance
+    assert box_to_yolo(-10, 0, 50, 50, 100, 100) == "out_of_bounds"
+    assert box_to_yolo(10, 10, 10, 50, 100, 100) == "degenerate"
+    assert roundtrip_err(box_to_yolo(13, 7, 2001, 3000, 3024, 3024), (13, 7, 2001, 3000), 3024, 3024) < 0.01
+
+
+if __name__ == "__main__":
+    selftest()
+    main(*sys.argv[1:3])

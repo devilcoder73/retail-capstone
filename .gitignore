@@ -1,0 +1,11 @@
+.venv/
+__pycache__/
+.ipynb_checkpoints/
+.DS_Store
+# datasets, generated labels, training runs, weights: never commit
+data/
+runs/
+*.pt
+*.tar.gz
+*.zip
+.env
