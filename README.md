@@ -27,7 +27,8 @@ uv sync            # or: python -m venv .venv && pip install pillow
 ## Using Colab
 
 1. **One-time:** upload `SKU110K_fixed.tar.gz` (11 GB) to `My Drive/retail-capstone/`.
-   Shared Drive folder: whoever owns it shares it, and each member adds a shortcut to the same path.
+   Each member downloads their own copy (dataset licenses forbid redistribution).
+   For recognition work also upload the RPC Kaggle zip as `My Drive/retail-capstone/rpc_archive.zip` and set `USE_RPC = True`.
 2. Open `notebooks/00_colab_setup.ipynb` in Colab: **File → Open notebook → GitHub tab**, then paste the repo URL.
    Or use `https://colab.research.google.com/github/devilcoder73/retail-capstone/blob/main/notebooks/00_colab_setup.ipynb`.
 3. **Pushing from Colab (collaborators only):** cloning needs no token, since the repo is public. To push, create a GitHub
