@@ -30,8 +30,9 @@ uv sync            # or: python -m venv .venv && pip install pillow
    Shared Drive folder: whoever owns it shares it, and each member adds a shortcut to the same path.
 2. Open `notebooks/00_colab_setup.ipynb` in Colab: **File → Open notebook → GitHub tab**, then paste the repo URL.
    Or use `https://colab.research.google.com/github/devilcoder73/retail-capstone/blob/main/notebooks/00_colab_setup.ipynb`.
-3. **Private repo:** create a GitHub fine-grained token (read/write *Contents* on this repo only). Add it in Colab's
-   🔑 **Secrets** panel as `GH_TOKEN` and allow notebook access. Never paste a token into a cell.
+3. **Pushing from Colab (collaborators only):** cloning needs no token, since the repo is public. To push, create a GitHub
+   fine-grained token (read/write *Contents* on this repo only). Add it in Colab's 🔑 **Secrets** panel as `GH_TOKEN`
+   and allow notebook access. Never paste a token into a cell.
 4. Run **Runtime → Change runtime type → GPU**, then run all cells. The notebook clones the repo, copies the dataset
    from Drive to the local disk (`/content`), and builds the YOLO labels.
 5. **Saving work:** commit code from Colab with the push cell at the end of the notebook. Training outputs go to Drive.
