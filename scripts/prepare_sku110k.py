@@ -1,12 +1,14 @@
 """D1: audit SKU-110K annotations and build a one-class YOLO dataset.
 
 CSV rows: image,x1,y1,x2,y2,class,img_w,img_h
-Output:   <out>/images/{train,val,test}/*.jpg  (symlinks, no copy)
+Output:   <out>/images/{train,val,test}/*.jpg  (symlinks, or resized JPEG copies with max_side)
           <out>/labels/{train,val,test}/*.txt  (class xc yc w h, normalized)
           <out>/data.yaml, <out>/audit.json
 Images listed in scripts/sku110k_exclude.csv (near-duplicates, partial labels) are skipped.
 
-Usage: uv run python scripts/prepare_sku110k.py ~/Downloads/SKU110K_fixed data/sku110k
+Usage: uv run python scripts/prepare_sku110k.py ~/Downloads/SKU110K_fixed data/sku110k [max_side]
+  max_side (e.g. 1280): write copies resized so the long side is <= max_side. Labels are normalized, so they
+  are unchanged. ~6x faster training decode than 3000-4000px originals (Colab has 2 CPUs). 0/omitted = symlinks.
 """
 import csv
 import json
@@ -32,6 +34,16 @@ def check_image(path):
         return None
 
 
+def resize_copy(job):
+    """Write src as a JPEG whose long side is <= max_side (no EXIF; SKU-110K has no rotation tags)."""
+    src, dst, max_side = job
+    with Image.open(src) as im:
+        im.draft("RGB", (max_side, max_side))  # JPEG DCT downscale during decode: much faster
+        im = im.convert("RGB")
+        im.thumbnail((max_side, max_side), Image.BILINEAR)  # antialiased in Pillow; ~40% faster than LANCZOS
+        im.save(dst, quality=90)
+
+
 def box_to_yolo(x1, y1, x2, y2, w, h):
     """Validate/clip one xyxy box. Returns (xc, yc, bw, bh) normalized, or a reason string."""
     if min(x1, y1) < -CLIP_TOL or x2 > w + CLIP_TOL or y2 > h + CLIP_TOL:
@@ -49,8 +61,8 @@ def roundtrip_err(yolo, xyxy, w, h):
     return max(abs(a - b) for a, b in zip(back, xyxy))
 
 
-def main(src, out):
-    src, out = Path(src).expanduser(), Path(out)
+def main(src, out, max_side=0):
+    src, out, max_side = Path(src).expanduser(), Path(out), int(max_side)
     img_dir = src / "images"
     audit = {}
     exclude = {l.split(",")[0] for l in EXCLUDE.read_text().splitlines()[3:] if l}
@@ -68,6 +80,8 @@ def main(src, out):
         for sub in ("images", "labels"):  # rebuild from scratch so stale files never survive
             shutil.rmtree(out / sub / split, ignore_errors=True)
             (out / sub / split).mkdir(parents=True)
+        (out / "labels" / f"{split}.cache").unlink(missing_ok=True)  # Ultralytics label cache
+        kept = []
         stats = Counter()
         max_err = 0.0
         per_image = []
@@ -98,13 +112,19 @@ def main(src, out):
             if not lines:
                 stats["images_no_valid_boxes"] += 1
                 continue
-            link = out / "images" / split / name
-            if not link.exists():
-                link.symlink_to(img_dir / name)
+            kept.append(name)
             (out / "labels" / split / (Path(name).stem + ".txt")).write_text("\n".join(lines) + "\n")
             stats["images_kept"] += 1
             stats["boxes_kept"] += len(lines)
             per_image.append(len(lines))
+
+        if max_side:
+            with ProcessPoolExecutor() as ex:
+                jobs = [(img_dir / n, out / "images" / split / n, max_side) for n in kept]
+                list(ex.map(resize_copy, jobs, chunksize=16))
+        else:
+            for n in kept:
+                (out / "images" / split / n).symlink_to(img_dir / n)
 
         per_image.sort()
         stats.update(images_in_csv=len(names), boxes_in_csv=sum(map(len, rows.values())))
@@ -132,4 +152,4 @@ def selftest():
 
 if __name__ == "__main__":
     selftest()
-    main(*sys.argv[1:3])
+    main(*sys.argv[1:4])
