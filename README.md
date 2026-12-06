@@ -14,7 +14,7 @@ notebooks/   Colab notebooks (thin: clone repo, call scripts)
 data/        local datasets and generated labels (git-ignored)
 ```
 
-Datasets, weights and `runs/` are never committed. Keep them on Google Drive.
+Datasets, weights and `runs/` are never committed. Datasets are downloaded per session; weights and runs go to Google Drive.
 
 ## Local setup
 
@@ -26,16 +26,18 @@ uv sync            # or: python -m venv .venv && pip install pillow
 
 ## Using Colab
 
-1. **One-time:** upload `SKU110K_fixed.tar.gz` (11 GB) to `My Drive/retail-capstone/`.
-   Each member downloads their own copy (dataset licenses forbid redistribution).
-   For recognition work also upload the RPC Kaggle zip as `My Drive/retail-capstone/rpc_archive.zip` and set `USE_RPC = True`.
+1. **Datasets: nothing to upload.** The notebook downloads them fresh to Colab's local disk each session, so each
+   member gets their own copy from the official source (the dataset licenses forbid redistribution).
+   - SKU-110K comes from the authors' official link (~12 GB, no login).
+   - RPC comes from Kaggle (~16 GB) and is only needed for recognition work. Set `USE_RPC = True` and add your Kaggle
+     token to Colab 🔑 Secrets as `KAGGLE_USERNAME` / `KAGGLE_KEY`.
 2. Open `notebooks/00_colab_setup.ipynb` in Colab: **File → Open notebook → GitHub tab**, then paste the repo URL.
    Or use `https://colab.research.google.com/github/devilcoder73/retail-capstone/blob/main/notebooks/00_colab_setup.ipynb`.
 3. **Pushing from Colab (collaborators only):** cloning needs no token, since the repo is public. To push, create a GitHub
    fine-grained token (read/write *Contents* on this repo only). Add it in Colab's 🔑 **Secrets** panel as `GH_TOKEN`
    and allow notebook access. Never paste a token into a cell.
-4. Run **Runtime → Change runtime type → GPU**, then run all cells. The notebook clones the repo, copies the dataset
-   from Drive to the local disk (`/content`), and builds the YOLO labels.
+4. Run **Runtime → Change runtime type → GPU**, then run all cells. The notebook clones the repo, downloads the
+   datasets to the local disk (`/content`), builds the YOLO labels, and mounts Drive for outputs.
 5. **Saving work:** commit code from Colab with the push cell at the end of the notebook. Training outputs go to Drive.
    Colab's own **File → Save a copy in GitHub** also works for committing notebooks.
 
