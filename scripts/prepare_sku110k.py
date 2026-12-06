@@ -16,7 +16,7 @@ from pathlib import Path
 
 from PIL import Image
 
-CLIP_TOL = 2  # px; boxes overshooting the image by <= this are clipped, beyond it dropped
+CLIP_TOL = 16  # px; SKU-110K boxes overshoot edges by <=9px (annotation slop) -> clip; beyond this = real error, drop
 
 
 def check_image(path):
@@ -117,7 +117,7 @@ def main(src, out):
 def selftest():
     assert box_to_yolo(0, 0, 50, 100, 100, 100) == (0.25, 0.5, 0.5, 1.0)
     assert box_to_yolo(-1, 0, 50, 101, 100, 100) == (0.25, 0.5, 0.5, 1.0)  # clipped within tolerance
-    assert box_to_yolo(-10, 0, 50, 50, 100, 100) == "out_of_bounds"
+    assert box_to_yolo(-20, 0, 50, 50, 100, 100) == "out_of_bounds"
     assert box_to_yolo(10, 10, 10, 50, 100, 100) == "degenerate"
     assert roundtrip_err(box_to_yolo(13, 7, 2001, 3000, 3024, 3024), (13, 7, 2001, 3000), 3024, 3024) < 0.01
 
