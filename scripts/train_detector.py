@@ -20,6 +20,10 @@ COMMON = dict(data=str(DATA / "data.yaml"), max_det=MAX_DET, seed=0)
 RUNS = {
     "yolo11n_smoke": dict(model="yolo11n.pt", imgsz=640, epochs=3, fraction=0.05),
     "yolo11n_640": dict(model="yolo11n.pt", imgsz=640, epochs=50, patience=10, save_period=5),  # D2 baseline
+    # D3 ablation (Colab GPU): model size x resolution
+    "yolo11s_640": dict(model="yolo11s.pt", imgsz=640, epochs=50, patience=10, save_period=5),
+    "yolo11n_1280": dict(model="yolo11n.pt", imgsz=1280, epochs=50, patience=10, save_period=5, batch=8),
+    "yolo11s_1280": dict(model="yolo11s.pt", imgsz=1280, epochs=50, patience=10, save_period=5, batch=8),
 }
 CONFS = (0.25, 0.35, 0.45, 0.55)  # count error is reported at each; pick the threshold on val
 
