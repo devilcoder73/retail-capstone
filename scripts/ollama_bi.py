@@ -54,16 +54,21 @@ def answer(question, db="data/inventory.db", model=MODEL, trace=None):
 
 
 def run_benchmark(path, db, model=MODEL):
-    n = ok_tool = 0
+    n = ok_tool = ok_ans = 0
     results = []
     for line in open(path):
         ex = json.loads(line)
         r = answer(ex["q"], db=db, model=model)
         n += 1
-        ok_tool += r["tool"] == ex.get("expect_tool")
-        results.append({"q": ex["q"], "expected": ex.get("answer"), "got": r["answer"],
-                        "tool": r["tool"], "expect_tool": ex.get("expect_tool")})
-    print(json.dumps({"n": n, "tool_selection_acc": ok_tool / max(n, 1)}, indent=2))
+        tool_ok = r["tool"] == ex.get("expect_tool")
+        ans_ok = all(s.lower() in r["answer"].lower() for s in ex.get("must_contain", []))
+        ok_tool += tool_ok
+        ok_ans += ans_ok
+        results.append({"q": ex["q"], "tool_ok": tool_ok, "ans_ok": ans_ok,
+                        "got": r["answer"], "tool": r["tool"],
+                        "expect_tool": ex.get("expect_tool")})
+    print(json.dumps({"n": n, "tool_selection_acc": round(ok_tool / max(n, 1), 3),
+                      "answer_acc": round(ok_ans / max(n, 1), 3)}, indent=2))
     json.dump(results, open(path + ".results.json", "w"), indent=2)
 
 
