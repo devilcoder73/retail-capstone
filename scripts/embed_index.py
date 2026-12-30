@@ -90,24 +90,29 @@ def evaluate(args):
         idx = np.sort(rng.choice(len(Q), args.max_queries, replace=False))
         Q, labels = Q[idx], labels[idx]
     sims = Q @ C.T  # normalized -> cosine
-    if args.text_catalog:
-        t = np.load(args.text_catalog, allow_pickle=True)
-        sims = (1 - args.fuse) * sims + args.fuse * (Q @ t["embs"].T)
     cat_labels = cat["labels"]
     ncat = int(cat_labels.max()) + 1
     m = 5 if args.agg == "top5" else 1
 
+    def per_class_scores(S, clabels):
+        cs = np.full((len(S), ncat), -1e9, dtype=np.float32)
+        for c in range(ncat):
+            block = S[:, clabels == c]
+            if block.shape[1] == 0:
+                continue
+            if m == 1:
+                cs[:, c] = block.max(axis=1)
+            else:
+                part = np.partition(block, -min(m, block.shape[1]), axis=1)
+                cs[:, c] = part[:, -m:].mean(axis=1)
+        return cs
+
     # class score: top-m mean of that class's exemplar sims (vectorized per class)
-    class_scores = np.full((len(Q), ncat), -1e9, dtype=np.float32)
-    for c in range(ncat):
-        block = sims[:, cat_labels == c]
-        if block.shape[1] == 0:
-            continue
-        if m == 1:
-            class_scores[:, c] = block.max(axis=1)
-        else:
-            part = np.partition(block, -min(m, block.shape[1]), axis=1)
-            class_scores[:, c] = part[:, -m:].mean(axis=1)
+    class_scores = per_class_scores(sims, cat_labels)
+    if args.text_catalog:
+        t = np.load(args.text_catalog, allow_pickle=True)
+        text_cs = per_class_scores(Q @ t["embs"].T, t["labels"])
+        class_scores = (1 - args.fuse) * class_scores + args.fuse * text_cs
     top1 = class_scores.argmax(1)
     top5 = np.argsort(-class_scores, axis=1)[:, :5]
     acc1 = float((top1 == labels).mean())

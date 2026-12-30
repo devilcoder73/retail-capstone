@@ -17,13 +17,16 @@ from pathlib import Path
 import numpy as np
 
 
-def class_scores(Q, cat):
+def class_scores(Q, cat, chunk=4096):
     """Max-sim per query against catalog + margin (top1 - top2 class score)."""
     labels = cat["labels"]
-    sims = Q @ cat["embs"].T
     ncat = int(labels.max()) + 1
-    cs = np.stack([sims[:, labels == c].max(1) if (labels == c).any() else np.full(len(Q), -1.0)
-                   for c in range(ncat)], axis=1)
+    cs = np.empty((len(Q), ncat), dtype=np.float32)
+    for i in range(0, len(Q), chunk):
+        sims = Q[i:i + chunk] @ cat["embs"].T
+        for c in range(ncat):
+            mask = labels == c
+            cs[i:i + chunk, c] = sims[:, mask].max(1) if mask.any() else -1.0
     srt = np.sort(cs, axis=1)
     return cs, srt[:, -1], srt[:, -1] - srt[:, -2]
 
