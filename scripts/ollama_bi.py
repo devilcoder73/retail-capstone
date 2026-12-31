@@ -9,6 +9,7 @@ Usage: uv run python scripts/ollama_bi.py "what products are low on shelf S1?" [
        uv run python scripts/ollama_bi.py --benchmark bench.jsonl   # {"q":..,"expect_tool":..,"answer":..}
 """
 import json
+import time
 import os
 import sys
 import urllib.request
@@ -35,7 +36,13 @@ def chat(system, user, model=MODEL):
             "messages": [{"role": "system", "content": system},
                          {"role": "user", "content": user}]}
     req = urllib.request.Request(OLLAMA, json.dumps(body).encode())
-    return json.loads(urllib.request.urlopen(req, timeout=180).read())["message"]["content"]
+    for attempt in range(3):
+        try:
+            return json.loads(urllib.request.urlopen(req, timeout=600).read())["message"]["content"]
+        except Exception:
+            if attempt == 2:
+                raise
+            time.sleep(5)
 
 
 def answer(question, db="data/inventory.db", model=MODEL, trace=None):

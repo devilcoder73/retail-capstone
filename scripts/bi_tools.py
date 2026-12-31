@@ -44,8 +44,14 @@ def get_shelf_history(db, shelf_id, limit=10):
 
 
 def get_product(db, product_id):
-    """Product card: catalog info, stock level, targets, ledger balance."""
+    """Product card: catalog info, stock level, targets, ledger balance.
+    Accepts a product_id ('P1') or a name fragment ('oreo') — resolves names via LIKE."""
     p = _rows(db, "SELECT * FROM products WHERE product_id=?", (product_id,))
+    if not p:
+        p = _rows(db, "SELECT * FROM products WHERE name LIKE ? LIMIT 1",
+                  (f"%{product_id}%",))
+        if p:
+            product_id = p[0]["product_id"]
     stock = _rows(db, "SELECT * FROM stock_levels WHERE product_id=?", (product_id,))
     ledger = db.execute("SELECT COALESCE(SUM(delta),0) b FROM inventory_ledger WHERE product_id=?",
                         (product_id,)).fetchone()["b"]
@@ -88,7 +94,7 @@ TOOLS = {f.__name__: f for f in (get_low_stock, get_shelf_history, get_product,
 TOOL_SPECS = {
     "get_low_stock": {"shelf_id": "optional str"},
     "get_shelf_history": {"shelf_id": "required str", "limit": "optional int"},
-    "get_product": {"product_id": "required str"},
+    "get_product": {"product_id": "required str — product_id OR product name fragment"},
     "get_sales_summary": {"product_id": "optional str", "days": "optional int"},
     "get_observation_quality": {"observation_id": "required str"},
 }

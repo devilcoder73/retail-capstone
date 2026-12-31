@@ -33,11 +33,13 @@ def worker(job):
         return f"{src_img}: {e}"
 
 
-def main(src, out):
+def main(src, out, splits=None):
     src, out = Path(src), Path(out)
     jobs, rows = [], []
     with open(DATA / "boxes.csv") as f:
         for r in csv.DictReader(f):
+            if splits and r["split"] not in splits:
+                continue
             img = src / f"{r['split']}2019" / r["file"]
             if not img.exists():
                 continue
@@ -69,4 +71,5 @@ def main(src, out):
 
 if __name__ == "__main__":
     main(sys.argv[1] if len(sys.argv) > 1 else str(DATA / "kaggle/retail_product_checkout"),
-         sys.argv[2] if len(sys.argv) > 2 else str(DATA / "crops"))
+         sys.argv[2] if len(sys.argv) > 2 else str(DATA / "crops"),
+         set(sys.argv[3].split(",")) if len(sys.argv) > 3 else None)

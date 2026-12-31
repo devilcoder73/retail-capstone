@@ -43,7 +43,7 @@ def clip_box(x, y, w, h, W, H):
     return x1, y1, x2, y2
 
 
-def main(src, out):
+def main(src, out, quick=False):
     src, out = Path(src).expanduser(), Path(out)
     out.mkdir(parents=True, exist_ok=True)
     data = {s: json.load(open(src / f"instances_{s}2019.json")) for s in ("train", "val", "test")}
@@ -67,8 +67,11 @@ def main(src, out):
     for split, d in data.items():
         imgs = {im["id"]: im for im in d["images"]}
         files = [imgs[i]["file_name"] for i in imgs]
-        with ProcessPoolExecutor() as ex:
-            res = dict(zip(files, ex.map(inspect, [src / f"{split}2019" / f for f in files], chunksize=64)))
+        if quick:
+            res = {im["file_name"]: (im["width"], im["height"]) for im in imgs.values()}
+        else:
+            with ProcessPoolExecutor() as ex:
+                res = dict(zip(files, ex.map(inspect, [src / f"{split}2019" / f for f in files], chunksize=64)))
         on_disk = {p.name for p in (src / f"{split}2019").glob("*.jpg")}
         st = Counter(images_in_json=len(imgs), annotations_in_json=len(d["annotations"]),
                      duplicate_image_ids=len(d["images"]) - len(imgs), duplicate_file_names=len(files) - len(set(files)),
@@ -132,4 +135,4 @@ def selftest():
 
 if __name__ == "__main__":
     selftest()
-    main(*sys.argv[1:3])
+    main(*sys.argv[1:3], quick="--quick" in sys.argv)

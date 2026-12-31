@@ -70,7 +70,7 @@ def encode(args):
             else:
                 x = torch.stack([prep(Image.open(base / c["crop_path"]).convert("RGB"))
                                  for c in chunk]).to(device)
-                e = model.encode_image(x)
+                e = model.encode_image(x) if hasattr(model, "encode_image") else model(x)
             embs.append((e / e.norm(dim=-1, keepdim=True)).cpu().numpy())
             labels += [int(c["class_idx"]) for c in chunk]
             files += [str(c["crop_path"]) for c in chunk]
