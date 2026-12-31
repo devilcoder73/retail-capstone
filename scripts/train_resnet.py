@@ -107,7 +107,8 @@ def main():
     out.mkdir(parents=True, exist_ok=True)
     best, hist = 0.0, []
     for ep in range(a.epochs):
-        t0, model.train() = time.time(), model.train()
+        model.train()
+        t0 = time.time()
         tot, correct, loss_sum = 0, 0, 0.0
         for x, y in dl_tr:
             x, y = x.to(device), y.to(device)
