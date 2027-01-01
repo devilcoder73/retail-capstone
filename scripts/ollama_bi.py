@@ -17,7 +17,7 @@ import urllib.request
 sys.path.insert(0, os.path.dirname(__file__))
 from bi_tools import TOOL_SPECS, dispatch  # noqa: E402
 
-OLLAMA = "http://localhost:11434/api/chat"
+OLLAMA = os.environ.get("OLLAMA_URL", "http://localhost:11434/api/chat")
 MODEL = os.environ.get("BI_MODEL", "qwen3:8b")
 
 SELECT_SYS = """You route inventory questions to exactly one tool. Reply ONLY with JSON:

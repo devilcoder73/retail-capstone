@@ -1,0 +1,9 @@
+.venv/
+.git/
+runs/
+data/
+notebooks/
+results/
+*.pt
+__pycache__/
+.DS_Store

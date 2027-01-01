@@ -3,9 +3,16 @@ name = "retail-capstone"
 version = "0.1.0"
 requires-python = ">=3.12"
 dependencies = [
+    "fastapi>=0.135",
     "matplotlib>=3.11.2",
     "numpy>=2",
+    "open-clip-torch>=4.3",
     "pandas>=3.1.2",
     "pillow>=13.0.0",
+    "python-multipart>=0.0.22",
+    "scikit-learn>=1.8",
+    "streamlit>=1.69",
+    "torchvision>=0.26",
     "ultralytics>=8.4.228",
+    "uvicorn>=0.58",
 ]

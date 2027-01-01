@@ -23,7 +23,7 @@ from ollama_bi import answer as bi_answer  # noqa: E402
 from pipeline import detect, recognize_clip, recognize_resnet  # noqa: E402
 
 DB = ROOT / "data/inventory.db"
-WEIGHTS = sorted(ROOT.glob("runs/*/weights/best.pt"))
+WEIGHTS = sorted(ROOT.glob("runs/**/weights/best.pt"))
 CATALOGS = sorted(ROOT.glob("data/rpc/emb/*_cat.npz"))
 
 st.set_page_config(layout="wide", title="Retail Inventory Intelligence")

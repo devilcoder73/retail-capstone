@@ -1,0 +1,13 @@
+# Docker image deps (CPU-only). torch/torchvision are installed separately
+# from the PyTorch CPU index in the Dockerfile to avoid pulling CUDA wheels.
+ultralytics>=8.4.228
+open-clip-torch>=4.3
+fastapi>=0.135
+uvicorn>=0.58
+python-multipart>=0.0.22
+streamlit>=1.69
+pillow>=13.0.0
+numpy>=2
+pandas>=3.1.2
+scikit-learn>=1.8
+matplotlib>=3.11.2

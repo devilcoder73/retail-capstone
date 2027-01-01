@@ -1,0 +1,52 @@
+services:
+  ollama:
+    image: ollama/ollama:latest
+    ports:
+      - "11434:11434"
+    volumes:
+      - ollama_models:/root/.ollama
+    # first run: docker compose exec ollama ollama pull qwen3:8b
+
+  api:
+    build: .
+    ports:
+      - "8000:8000"
+    environment:
+      DETECTOR_WEIGHTS: /app/runs/detect/runs/yolo11n_640/weights/best.pt
+      CATALOG_NPZ: /app/data/rpc/emb/clip_cat.npz
+      DB_PATH: /app/data/inventory.db
+      OLLAMA_URL: http://ollama:11434/api/chat
+      BI_MODEL: qwen3:8b
+    volumes:
+      - ./runs:/app/runs:ro
+      - ./data:/app/data
+      - hf_cache:/root/.cache/huggingface
+    depends_on:
+      - ollama
+
+  streamlit:
+    build: .
+    command:
+      - streamlit
+      - run
+      - dashboard/app.py
+      - --server.address=0.0.0.0
+      - --server.port=8501
+      - --server.headless=true
+    ports:
+      - "8501:8501"
+    environment:
+      OLLAMA_URL: http://ollama:11434/api/chat
+      BI_MODEL: qwen3:8b
+      BI_DB: /app/data/inventory.db
+    volumes:
+      - ./runs:/app/runs:ro
+      - ./data:/app/data
+      - hf_cache:/root/.cache/huggingface
+    depends_on:
+      - ollama
+      - api
+
+volumes:
+  ollama_models:
+  hf_cache:

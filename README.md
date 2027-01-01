@@ -24,6 +24,28 @@ cd retail-capstone
 uv sync            # or: python -m venv .venv && pip install pillow
 ```
 
+## Deployment
+
+FastAPI service (`scripts/api.py`) wrapping `pipeline.py` + `ollama_bi.py`:
+
+```bash
+uv run uvicorn api:app --app-dir scripts --port 8000   # local
+curl -F "file=@shelf.jpg" -F "shelf_id=S1" -F "ingest=true" localhost:8000/detect
+curl -X POST localhost:8000/query -H 'Content-Type: application/json' \
+     -d '{"question": "what is low on shelf S1?"}'
+```
+
+Docker (api + streamlit + ollama):
+
+```bash
+docker compose up --build
+docker compose exec ollama ollama pull qwen3:8b   # first run only
+# api :8000, dashboard :8501 — models/data bind-mounted from ./runs and ./data
+```
+
+Config env vars: `DETECTOR_WEIGHTS`, `CATALOG_NPZ`, `RESNET_CKPT`, `DB_PATH`,
+`REJECT_THRESH`, `OLLAMA_URL`, `BI_MODEL`.
+
 ## Using Colab
 
 1. **Datasets: nothing to upload.** The notebook downloads them fresh to Colab's local disk each session, so each
