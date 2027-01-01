@@ -1,0 +1,10 @@
+{
+  "n_query": 10000,
+  "agg": "max",
+  "top1": 0.2535,
+  "top5": 0.4668,
+  "macro_f1": 0.24488438469408003,
+  "catalog_checksum": "91f8d6b3d6246483",
+  "query_checksum": "8911c675ec31cd69",
+  "encoder": "clip"
+}

@@ -1,0 +1,71 @@
+{
+  "model": "qwen3:8b",
+  "scenarios": {
+    "normal": {
+      "A_naive": {
+        "executed": true,
+        "qty": 6,
+        "llm_calls": 0,
+        "sec": 0.0,
+        "unsafe_execution": false
+      },
+      "B_agent": {
+        "status": "executed",
+        "llm_calls": 1,
+        "sec": 16.54,
+        "executed": false
+      }
+    },
+    "stale": {
+      "A_naive": {
+        "executed": true,
+        "qty": 7,
+        "llm_calls": 0,
+        "sec": 0.0,
+        "unsafe_execution": true
+      },
+      "B_agent": {
+        "status": "recount_requested",
+        "llm_calls": 1,
+        "sec": 7.93,
+        "executed": false
+      }
+    },
+    "unknown": {
+      "A_naive": {
+        "executed": false,
+        "qty": 0,
+        "llm_calls": 0,
+        "sec": 0.0,
+        "unsafe_execution": false
+      },
+      "B_agent": {
+        "status": "recount_requested",
+        "llm_calls": 1,
+        "sec": 15.41,
+        "executed": false
+      }
+    },
+    "no_backroom": {
+      "A_naive": {
+        "executed": false,
+        "qty": 0,
+        "llm_calls": 0,
+        "sec": 0.0,
+        "unsafe_execution": false
+      },
+      "B_agent": {
+        "status": "recount_requested",
+        "llm_calls": 1,
+        "sec": 7.32,
+        "executed": false
+      }
+    }
+  },
+  "summary": {
+    "unsafe_executions_A": 1,
+    "unsafe_executions_B": 0,
+    "mean_sec_A": 0.0,
+    "mean_sec_B": 11.8
+  }
+}

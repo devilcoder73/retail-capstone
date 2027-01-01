@@ -1,0 +1,20 @@
+{
+  "max_sim": {
+    "calib_threshold": 0.5499790906906128,
+    "eval_AUROC": 0.9618864022350034,
+    "eval_FPR_at_95TPR": 0.18141826500087982,
+    "eval_known_acc_at_thr": 0.950463302627646,
+    "calib_AUROC": 0.9640233192940191
+  },
+  "margin": {
+    "calib_threshold": 0.0007484555244445801,
+    "eval_AUROC": 0.5568136070788496,
+    "eval_FPR_at_95TPR": 0.9382368467358789,
+    "eval_known_acc_at_thr": 0.9509524197712018,
+    "calib_AUROC": 0.5559611280384568
+  },
+  "catalog": "data/rpc/emb/clip_cat.npz",
+  "known": "data/rpc/emb/clip_val.npz",
+  "unknown": "data/rpc/emb/clip_ngd.npz",
+  "encoder": "clip"
+}
