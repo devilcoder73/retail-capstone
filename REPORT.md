@@ -1,0 +1,126 @@
+# Intelligent Retail Product Detection and Inventory Management System
+## Technical Report — Computer Vision + LLM-Based Business Intelligence
+
+### 1. Problem and approach
+
+Retail inventory counting is manual, slow and error-prone. We built an end-to-end
+system that (a) detects products in dense shelf images, (b) recognizes them against
+a 200-SKU fine-grained catalog, (c) maintains inventory state in an auditable
+ledger, (d) answers natural-language business questions through a guarded
+tool-using LLM, and (e) proposes replenishment through an approval-gated agent
+where only trusted code can write to the database.
+
+Pipeline: `image → universal detector (YOLO) → per-detection crop → recognizer
+(supervised classifier or embedding retrieval) → open-set rejection →
+count/reconcile → alerts → agent proposal → human approval → ledger write`.
+
+### 2. Datasets
+
+| Dataset | Role | Size |
+|---|---|---|
+| SKU-110K | universal product detection, dense shelves | 8,158 train / 584 val / 2,936 test images, single class `product` |
+| RPC | fine-grained recognition, 200 SKUs | 53,739 exemplar catalog images; 73,602 val + 294,333 test checkout crops (421,674 GT crops generated locally, 0 corrupt) |
+| NorgesGruppen shelf set | cross-domain shelf eval + open-set unknowns | 248 images, 356 categories, 22,731 boxes |
+
+RPC carries class and supercategory labels (17 parents); NGD categories do not
+overlap the RPC catalog, making its crops genuine unknowns for open-set eval.
+
+### 3. Detection (D-series)
+
+YOLO11n/s on SKU-110K, AMP, cosine LR, patience-10 early stopping, T4 GPU.
+
+| Run | mAP50 | mAP50-95 | P | R | ms/img | Count MAE @conf .25 |
+|---|---|---|---|---|---|---|
+| yolo11n @640 (test) | 0.909 | 0.561 | 0.905 | 0.846 | ~4.3 (MPS) | 14.85 |
+| yolo11s @640 (val) | 0.924 | 0.581 | 0.912 | 0.872 | 12.6 | 15.2 |
+| yolo11n @1280 (val) | 0.935 | 0.596 | 0.908 | 0.882 | 13.3 | 15.2 |
+| yolo11s @1280 (val) | **0.943** | **0.607** | 0.912 | **0.895** | 24.1 | 15.2 |
+
+Finding: input resolution contributes more than model scale; `11n@1280` is the
+accuracy-per-latency pick.
+
+**D4 threshold sweep** (chosen on val only, then applied to test/shelf):
+conf 0.25 / IoU 0.45 minimizes count MAE with near-zero bias (+0 on test);
+conf 0.15 over-counts (+14 bias), 0.45 under-counts (−21). Cross-domain to NGD
+shelves: MAE 21.8, bias +17.2 — the detector finds objects but overcounts
+facings vs products; domain gap ~40%.
+
+### 4. Recognition (R-series)
+
+| Method | top1 | top5 | Setup |
+|---|---|---|---|
+| **ResNet50 supervised** | **0.832** | — | ImageNet init, 15 ep, 48K exemplar crops, eval on 20K held-out GT val crops |
+| CLIP ViT-B/32 retrieval | 0.258 | 0.474 | 10K val query crops vs 53.7K exemplars, max-sim per class |
+| DINOv2-S/14 retrieval | 0.199 | 0.372 | same protocol |
+| CLIP text-only (SKU names) | 0.020 | 0.101 | 200 name prompts |
+| image⊕text fusion (α=0.5) | 0.229 | 0.454 | fusion strictly worse than image-only |
+
+**R6 open-set rejection** on NGD unknowns (CLIP): raw max-sim threshold —
+**AUROC 0.962**, FPR@95%TPR 18.1%, calibrated threshold 0.55. The top1−top2
+margin rule fails (AUROC 0.557). max-sim is the deployed rule.
+
+Finding: supervised classification dominates zero-shot retrieval at 200-class
+fine-grained scale (83.2% vs 25.8%); retrieval remains useful only as the
+open-set scoring signal. R7 CLIP fine-tuning was descoped: the supervised path
+already exceeds it.
+
+### 5. End-to-end integration (I-series)
+
+**I1 error decomposition** (300 RPC val checkout images, CLIP recognizer):
+recognition top1 on GT crops 31.5% → on matched detector crops 18.1%, but
+**detection recall on checkout scenes is only 9.2%** — a detector trained on
+shelf imagery essentially fails on tabletop checkout scenes (0–1 predictions
+per image at conf .25). Detection domain gap, not recognition, is the dominant
+error source on non-shelf scenes.
+
+**I2 shelf counting** (210 NGD images): median 108.5 detections/image; 77.3%
+of crops rejected as unknown at threshold 0.55 (expected — NGD products are
+not RPC SKUs); count MAE 21.8 with +17 overcount bias.
+
+### 6. Backend, BI and agent (M1, B1, G-series)
+
+- **M1 inventory backend** — SQLite schema, idempotent event-sourced ledger,
+  reconcile→alerts→replenishment-proposals. Selftest verified, including a fix
+  for uncommitted alert writes.
+- **B1 NL→BI** — 20-question verified benchmark, read-only tool whitelist
+  (products/shelves/alerts/ledger queries). qwen3:8b: tool-selection 50%,
+  answer accuracy 55%; qwen3:32b: 40%/50%. Local Ollama tool-routing is
+  unreliable at this catalog scale — flagged as a limitation; constrained
+  decoding or a hosted model is the fix.
+- **G1–G4 agent** — state machine: investigate → decide → propose →
+  **persisted human-approval gate** → execute → verify. Genuine-low executes
+  through the gate; stale observation / unknown product / zero-backroom all
+  block into `recount_requested`. Every step audited.
+- **G5 A/B** — matched scenarios, naive auto-transfer vs agent: the naive path
+  performed **1 unsafe transfer** (acted on a stale observation); the agent
+  path **0**, at the cost of ~12 s (one LLM call) per alert.
+
+### 7. Security and integrity
+
+Read-only tool whitelist for BI (no raw SQL reaches the LLM path); LLM never
+writes — only `investigate`/`propose`; writes require a server-side pending
+unexpired approval executed through the ledger path; approval replay/expiry
+tested. Remaining hardening (injection probes, output sanitization) tracked as
+future work in the deployment phase.
+
+### 8. Limitations
+
+- RPC license is CC BY-NC-SA — non-commercial use only.
+- SKU-110K has a single `product` class; SKU identity comes only from RPC.
+- Detector domain gap: shelf-trained weights underperform on checkout/tabletop
+  and foreign-shelf (NGD) imagery (I1, D4).
+- Local 8–32B LLMs are weak tool-routers for BI (B1).
+- NGD is a proxy shelf domain pending the custom annotated shelf set.
+
+### 9. Reproducibility
+
+Scripts `scripts/*.py` + Colab notebooks `notebooks/00–05`; every metric JSON in
+`results/`, model checkpoints under `runs/` (Drive-backed on Colab). Embeddings
+checksums recorded per eval JSON for cache validation.
+
+### 10. References
+
+1. Goldman et al., *Precise Detection in Densely Packed Scenes*, CVPR 2019.
+2. Radford et al., *Learning Transferable Visual Models from Natural Language
+   Supervision*, ICML 2021.
+3. Liu et al., *Visual Instruction Tuning*, NeurIPS 2023.
