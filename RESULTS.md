@@ -10,9 +10,9 @@ Datasets: SKU-110K (detection, 8,158 train / 584 val / 2,936 test), RPC (200 SKU
 | Run | mAP50 | mAP50-95 | P | R | Notes |
 |---|---|---|---|---|---|
 | D2 yolo11n @640 (test) | 0.909 | 0.561 | 0.905 | 0.846 | 50 ep MPS, count MAE 14.85 @conf .25, ~4.3 ms/img |
-| D3 yolo11s @640 | _Colab_ | | | | nb03 |
-| D3 yolo11n @1280 | _Colab_ | | | | nb03 |
-| D3 yolo11s @1280 | _Colab_ | | | | nb03, running |
+| D3 yolo11s @640 (val) | 0.924 | 0.581 | 0.912 | 0.872 | MAE 15.2 @conf .25, 12.6 ms/img T4 |
+| D3 yolo11n @1280 (val) | 0.935 | 0.596 | 0.908 | 0.882 | MAE 15.2, 13.3 ms/img — near-zero cost |
+| D3 yolo11s @1280 (val) | **0.943** | **0.607** | 0.912 | **0.895** | best quality; 24.1 ms/img (~2× latency) |
 
 **D4 — threshold sweep (chosen on val only):** conf 0.25 / IoU 0.45 → test count
 MAE 15.7, bias −1.05 (near-unbiased; conf .15 → +14.0, conf .45 → −21.0).
