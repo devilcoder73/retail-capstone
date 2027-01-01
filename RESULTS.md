@@ -1,0 +1,61 @@
+# Retail Automation — Experiment Results
+
+All numbers are from verified runs; artifacts in `results/`, `runs/`, `data/rpc/emb/`.
+Datasets: SKU-110K (detection, 8,158 train / 584 val / 2,936 test), RPC (200 SKUs;
+53,739 exemplars, 73,602 val / 294,333 test crops), NorgesGruppen (248 shelf images,
+356 categories + unknown class; domain-eval set).
+
+## Detection (D-series)
+
+| Run | mAP50 | mAP50-95 | P | R | Notes |
+|---|---|---|---|---|---|
+| D2 yolo11n @640 (test) | 0.909 | 0.561 | 0.905 | 0.846 | 50 ep MPS, count MAE 14.85 @conf .25, ~4.3 ms/img |
+| D3 yolo11s @640 | _Colab_ | | | | nb03 |
+| D3 yolo11n @1280 | _Colab_ | | | | nb03 |
+| D3 yolo11s @1280 | _Colab_ | | | | nb03, running |
+
+**D4 — threshold sweep (chosen on val only):** conf 0.25 / IoU 0.45 → test count
+MAE 15.7, bias −1.05 (near-unbiased; conf .15 → +14.0, conf .45 → −21.0).
+Domain eval on NGD shelves at chosen thresholds: **MAE 21.8, bias +17.2** —
+cross-domain counting degrades ~40% (SKU-110K "product" boxes ≠ grocery facings).
+
+## Recognition (R-series)
+
+| Method | top1 | top5 | Eval |
+|---|---|---|---|
+| R2 ResNet50 (supervised) | **0.832** | — | 20K GT val checkout crops |
+| R3 CLIP ViT-B/32 retrieval | 0.258 | 0.474 | 10K val queries vs 53.7K exemplars |
+| R5 DINOv2-S/14 retrieval | 0.199 | 0.372 | same protocol |
+| R4 text-only (names) | 0.020 | 0.101 | 200 text prompts |
+| R4 image⊕text fusion 0.5 | 0.229 | 0.454 | fusion hurts vs image-only |
+
+**R6 open-set (CLIP, NGD unknowns):** max-sim rule — AUROC **0.962**,
+FPR@95%TPR 18.1%, calib threshold 0.550. Top1−top2 margin: useless (0.557).
+
+Headline: supervised ResNet50 (83.2%) ≫ zero-shot retrieval (25.8%) on
+200-class SKU recognition; retrieval is the bottleneck for unseen products.
+
+## Integration (I-series)
+
+- I1 error decomposition (GT vs predicted crops): _running, results/e2e_eval.json_
+- I2 end-to-end shelf counting: detector MAE 21.8 on NGD (D4), unknown-reject
+  rate + per-product counts in e2e_eval.json
+
+## Backend / BI / Agent (M, B, G)
+
+- **M1**: SQLite schema, idempotent ledger, reconcile→alerts→replenishment
+  proposals; selftest + bug fix (uncommitted alert writes).
+- **B1 BI benchmark** (20 verified Q&A, read-only tool whitelist):
+  qwen3:8b — tool-selection 50%, answer acc 55%; qwen3:32b — 40%/50%.
+  Local Ollama tool-routing is unreliable at 200-SKU scale; fix = constrained
+  decoding or hosted model (noted as limitation).
+- **G1–G4**: approval-gated agent — normal executes through gate; stale →
+  recount; unknown → recount; zero-backroom → qty-0 proposal. All audited.
+- **G5 A/B**: naive auto-transfer executes **1 unsafe transfer** (stale obs);
+  agent path **0 unsafe**, cost ~12 s (1 LLM call).
+
+## Known limitations
+- RPC is CC BY-NC-SA (non-commercial only).
+- SKU-110K single class "product" — no SKU identity for D-series.
+- NGD as shelf-domain proxy pending custom annotated shelf set.
+- R7 CLIP fine-tune skipped (R2 supervised already dominates).

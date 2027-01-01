@@ -25,8 +25,8 @@ CONF, IOU, MAX_DET = 0.25, 0.6, 1000
 
 
 def detect(weights, image, device):
-    r = next(YOLO(weights).predict(source=image, imgsz=640, conf=CONF, iou=IOU,
-                                   max_det=MAX_DET, verbose=False, device=device))
+    r = YOLO(weights).predict(source=image, imgsz=640, conf=CONF, iou=IOU,
+                              max_det=MAX_DET, verbose=False, device=device)[0]
     boxes = r.boxes.xyxy.cpu().numpy()
     return r.orig_img, boxes, r.boxes.conf.cpu().numpy()
 
