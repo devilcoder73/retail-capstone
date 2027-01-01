@@ -1,0 +1,16 @@
+{
+  "i1": {
+    "n_images": 300,
+    "detection_recall_iou50": 0.09155555555555556,
+    "recog_top1_on_gt_crops": 0.31486611265004616,
+    "recog_top1_on_matched_pred_crops": 0.18090452261306533,
+    "n_matched": 199
+  },
+  "i2": {
+    "n_images": 210,
+    "pred_count_median": 108.5,
+    "mean_unknown_reject_rate": 0.7732329094386045,
+    "reject_threshold": 0.55,
+    "note": "count MAE vs GT already reported in nms_sweep (shelf MAE 21.8)"
+  }
+}

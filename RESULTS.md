@@ -37,9 +37,19 @@ Headline: supervised ResNet50 (83.2%) ≫ zero-shot retrieval (25.8%) on
 
 ## Integration (I-series)
 
-- I1 error decomposition (GT vs predicted crops): _running, results/e2e_eval.json_
-- I2 end-to-end shelf counting: detector MAE 21.8 on NGD (D4), unknown-reject
-  rate + per-product counts in e2e_eval.json
+**I1 error decomposition** (300 RPC val checkout images, CLIP recognizer):
+
+| Path | Value |
+|---|---|
+| Detection recall @IoU50 on checkout scenes | **0.092** — domain gap: shelf-trained detector misses ~91% of checkout items (0-1 preds/image at conf .25) |
+| Recognition top1 on GT crops | 0.315 |
+| Recognition top1 on matched predicted crops | 0.181 |
+| Conclusion | detection domain gap is the dominant error source on non-shelf scenes, not recognition |
+
+**I2 end-to-end shelf counting** (210 NGD images): median predicted count
+108.5/image; mean unknown-reject rate 77.3% @thr 0.55 (expected — NGD products
+aren't in the 200-SKU RPC catalog); count MAE 21.8, bias +17.2 (detector
+overcounts facings vs products).
 
 ## Backend / BI / Agent (M, B, G)
 
