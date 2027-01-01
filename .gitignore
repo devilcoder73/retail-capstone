@@ -9,3 +9,4 @@ runs/
 *.tar.gz
 *.zip
 .env
+PRESENTING.md

@@ -14,6 +14,24 @@ Pipeline: `image → universal detector (YOLO) → per-detection crop → recogn
 (supervised classifier or embedding retrieval) → open-set rejection →
 count/reconcile → alerts → agent proposal → human approval → ledger write`.
 
+```mermaid
+flowchart LR
+    IMG[Shelf / checkout image] --> DET[YOLO11 detector<br/>SKU-110K, mAP50 .94]
+    DET --> CROP[Per-detection crops]
+    CROP --> REC{Recognizer}
+    REC -->|supervised| RN[ResNet50<br/>top1 83.2%]
+    REC -->|zero-shot| CLIP[CLIP / DINOv2<br/>retrieval 25.8%]
+    REC --> OOS[Open-set reject<br/>max-sim thr 0.55<br/>AUROC .962]
+    OOS --> CNT[Counts per SKU]
+    CNT --> DB[(SQLite ledger<br/>idempotent, audited)]
+    DB --> ALERT[Low-stock alerts]
+    ALERT --> AG[LLM agent<br/>investigate + propose]
+    AG --> GATE{{Human approval gate<br/>server-side, expiring}}
+    GATE -->|approved| EXEC[Trusted ledger write]
+    Q[Natural-language BI query] --> BI[Ollama LLM<br/>read-only tool whitelist]
+    BI --> DB
+```
+
 ### 2. Datasets
 
 | Dataset | Role | Size |
