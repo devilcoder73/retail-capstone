@@ -26,7 +26,7 @@ DB = ROOT / "data/inventory.db"
 WEIGHTS = sorted(ROOT.glob("runs/**/weights/best.pt"))
 CATALOGS = sorted(ROOT.glob("data/rpc/emb/*_cat.npz"))
 
-st.set_page_config(layout="wide", title="Retail Inventory Intelligence")
+st.set_page_config(layout="wide", page_title="Retail Inventory Intelligence")
 st.sidebar.title("Controls")
 workflow = st.sidebar.radio("Workflow", ["A (non-agentic)", "B (agentic)"])
 det = st.sidebar.selectbox("Detector", WEIGHTS, format_func=lambda p: p.parent.parent.name)
