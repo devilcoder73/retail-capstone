@@ -14,8 +14,8 @@ Datasets: SKU-110K (detection, 8,158 train / 584 val / 2,936 test), RPC (200 SKU
 | D3 yolo11n @1280 (val) | 0.935 | 0.596 | 0.908 | 0.882 | MAE 15.2, 13.3 ms/img — near-zero cost |
 | D3 yolo11s @1280 (val) | **0.943** | **0.607** | 0.912 | **0.895** | best quality; 24.1 ms/img (~2× latency) |
 
-**D4 — threshold sweep (chosen on val only):** conf 0.25 / IoU 0.45 → test count
-MAE 15.7, bias −1.05 (near-unbiased; conf .15 → +14.0, conf .45 → −21.0).
+**D4 — threshold sweep (chosen on val only):** conf 0.25 / IoU 0.45 → VAL count
+MAE 15.7, bias −1.05 (test MAE at conf .25 is 14.85) (near-unbiased; conf .15 → +14.0, conf .45 → −21.0).
 Domain eval on NGD shelves at chosen thresholds: **MAE 21.8, bias +17.2**.
 NGD detection (yolo11n@640, 248 imgs, 22,731 boxes, class-agnostic, conf .001):
 **mAP50 0.827, mAP50-95 0.395, P 0.80, R 0.80** vs 0.909/0.561 in-domain, so
@@ -73,7 +73,7 @@ overcounts facings vs products).
 - **G1–G4**: approval-gated agent — normal executes through gate; stale →
   recount; unknown → recount; zero-backroom → qty-0 proposal. All audited.
 - **G5 A/B**: naive auto-transfer executes **1 unsafe transfer** (stale obs);
-  agent path **0 unsafe**, cost ~12 s (1 LLM call).
+  agent path **0 unsafe**, cost 1 LLM call per alert (7-17 s idle, 42-145 s under load). n = 4 scenarios, 1 run each: a demonstration, not a statistical result.
 
 ## Known limitations
 - RPC is CC BY-NC-SA (non-commercial only).

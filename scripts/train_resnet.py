@@ -61,6 +61,14 @@ def split_rows(rows, val_frac=0.1, seed=0):
     return tr, va
 
 
+def split_by_image(rows, val_frac=0.05, seed=0):
+    """Hold out whole source images so crops of one scene never span train and holdout."""
+    imgs = sorted({r["source_image"] for r in rows})
+    random.Random(seed).shuffle(imgs)
+    held = set(imgs[:max(1, int(len(imgs) * val_frac))])
+    return [r for r in rows if r["source_image"] not in held], [r for r in rows if r["source_image"] in held]
+
+
 def evaluate(model, dl, device, ncls=200):
     model.eval()
     preds, gts = [], []
@@ -81,20 +89,23 @@ def main():
     ap.add_argument("--lr", type=float, default=1e-4)
     ap.add_argument("--out", required=True)
     ap.add_argument("--weighted", action="store_true")
+    ap.add_argument("--workers", type=int, default=4)
+    ap.add_argument("--train-split", default="train",
+                    help="manifest split to train on; non-'train' splits hold out whole images")
     ap.add_argument("--eval-split", help="evaluate on eval crops (e.g. val) instead of held-out exemplars")
     a = ap.parse_args()
 
     base = Path(a.manifest).parent
-    rows = [r for r in csv.DictReader(open(a.manifest)) if r["split"] == "train"]
-    tr, va = split_rows(rows)
+    rows = [r for r in csv.DictReader(open(a.manifest)) if r["split"] == a.train_split]
+    tr, va = split_rows(rows) if a.train_split == "train" else split_by_image(rows)
     device = ("mps" if torch.backends.mps.is_available()
               else "cuda" if torch.cuda.is_available() else "cpu")
 
     counts = Counter(r["class_idx"] for r in tr)
     sampler = WeightedRandomSampler([1 / counts[r["class_idx"]] for r in tr], len(tr)) if a.weighted else None
     dl_tr = DataLoader(Crops(tr, base, TRAIN_TF), batch_size=a.bs, shuffle=sampler is None,
-                       sampler=sampler, num_workers=4, pin_memory=False)
-    dl_va = DataLoader(Crops(va, base, EVAL_TF), batch_size=256, num_workers=4)
+                       sampler=sampler, num_workers=a.workers, pin_memory=False)
+    dl_va = DataLoader(Crops(va, base, EVAL_TF), batch_size=256, num_workers=a.workers)
 
     model = models.resnet50(weights="IMAGENET1K_V2")
     model.fc = nn.Linear(model.fc.in_features, 200)
@@ -110,7 +121,9 @@ def main():
         model.train()
         t0 = time.time()
         tot, correct, loss_sum = 0, 0, 0.0
-        for x, y in dl_tr:
+        for step, (x, y) in enumerate(dl_tr):
+            if step % 100 == 0:
+                print(f"ep {ep} step {step}/{len(dl_tr)} {time.time() - t0:.0f}s", flush=True)
             x, y = x.to(device), y.to(device)
             opt.zero_grad()
             logits = model(x)
@@ -134,7 +147,7 @@ def main():
         eq = [r for r in csv.DictReader(open(a.manifest)) if r["split"] == a.eval_split]
         rng = random.Random(0)
         rng.shuffle(eq)
-        dl_ev = DataLoader(Crops(eq[:20000], base, EVAL_TF), batch_size=256, num_workers=4)
+        dl_ev = DataLoader(Crops(eq[:20000], base, EVAL_TF), batch_size=256, num_workers=a.workers)
         model.load_state_dict(torch.load(out / "best.pt"))
         m = evaluate(model, dl_ev, device)
         print(json.dumps({"eval_split": a.eval_split, **m}, indent=2))

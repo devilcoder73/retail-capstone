@@ -58,7 +58,8 @@ Finding: input resolution contributes more than model scale; `11n@1280` is the
 accuracy-per-latency pick.
 
 **D4 threshold sweep** (chosen on val only, then applied to test/shelf):
-conf 0.25 / IoU 0.45 minimizes count MAE with near-zero bias (+0 on test);
+conf 0.25 / IoU 0.45 minimizes val count MAE (15.7, bias -1.1; n=584 val images);
+the same weights give MAE 14.85 on the 2,935 test images at conf .25;
 conf 0.15 over-counts (+14 bias), 0.45 under-counts (−21). Cross-domain to NGD
 shelves: MAE 21.8, bias +17.2 at the frozen threshold. Threshold-free detection
 quality on the same 248 NGD images (22,731 boxes, weights yolo11n@640, never
@@ -126,7 +127,7 @@ per image at conf .25). Both stages are weak on these scenes: detection recall
 is the larger loss, but this is an out-of-domain test for a shelf detector, while
 recognition reaches only 31.5% even on ground-truth crops.
 
-**I2 shelf counting** (210 NGD images): median 108.5 detections/image; 77.3%
+**I2 shelf counting** (210 of 248 NGD images; the 38 `.jpeg` files were skipped by a glob bug, fixed in `eval_e2e.py`, rerun pending): median 108.5 detections/image; 77.3%
 of crops rejected as unknown at threshold 0.55 (expected — NGD products are
 not RPC SKUs); count MAE 21.8 with +17 overcount bias.
 
@@ -146,7 +147,7 @@ not RPC SKUs); count MAE 21.8 with +17 overcount bias.
   block into `recount_requested`. Every step audited.
 - **G5 A/B** — matched scenarios, naive auto-transfer vs agent: the naive path
   performed **1 unsafe transfer** (acted on a stale observation); the agent
-  path **0**, at the cost of ~12 s (one LLM call) per alert.
+  path **0**, at the cost of one LLM call per alert (7-17 s on an idle machine, 42-145 s while the GPU was busy training).
 
 ### 7. Security and integrity
 

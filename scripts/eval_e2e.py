@@ -122,7 +122,7 @@ def main():
     # ---------- I2: NGD end-to-end counting ----------
     ann = json.load(open(NGD / "annotations.json")) if (NGD / "annotations.json").exists() else None
     img_dir = NGD / "images" if (NGD / "images").exists() else NGD / "train/images"
-    imgs = sorted(img_dir.glob("*.jpg"))
+    imgs = sorted([*img_dir.glob("*.jpg"), *img_dir.glob("*.jpeg")])
     # GT counts per image (named classes only; unknowns excluded from catalog match)
     maes, unk_rates = [], []
     for ip in imgs:
