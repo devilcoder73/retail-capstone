@@ -1,0 +1,10 @@
+{
+  "encoder": "dinov2",
+  "n_catalog_images": 1582,
+  "n_catalog_classes": 322,
+  "n_queries": 21481,
+  "n_queries_excluded": 1250,
+  "top1": 0.21595828872026443,
+  "top5": 0.4298217029002374,
+  "macro_f1": 0.1718710239724116
+}

@@ -60,8 +60,13 @@ accuracy-per-latency pick.
 **D4 threshold sweep** (chosen on val only, then applied to test/shelf):
 conf 0.25 / IoU 0.45 minimizes count MAE with near-zero bias (+0 on test);
 conf 0.15 over-counts (+14 bias), 0.45 under-counts (−21). Cross-domain to NGD
-shelves: MAE 21.8, bias +17.2 — the detector finds objects but overcounts
-facings vs products; domain gap ~40%.
+shelves: MAE 21.8, bias +17.2 at the frozen threshold. Threshold-free detection
+quality on the same 248 NGD images (22,731 boxes, weights yolo11n@640, never
+trained or tuned on NGD) is **mAP50 0.827 / mAP50-95 0.395, P 0.80, R 0.80**
+versus 0.909 / 0.561 in-domain: detection transfers to foreign shelves with a
+moderate drop. The +17 count bias is therefore mostly a calibration and
+annotation-convention effect at conf 0.25 (we have not separated false positives
+from unlabeled items), not a detection failure.
 
 ### 4. Recognition (R-series)
 
@@ -77,9 +82,26 @@ facings vs products; domain gap ~40%.
 **AUROC 0.962**, FPR@95%TPR 18.1%, calibrated threshold 0.55. The top1−top2
 margin rule fails (AUROC 0.557). max-sim is the deployed rule.
 
+**NGD in-domain retrieval** (catalog = NGD's own 1,582 multi-angle product
+reference images, 322 products; queries = 21,481 NGD shelf crops whose product has
+reference images, 1,250 excluded):
+
+| Encoder | top1 | top5 | macro-F1 |
+|---|---|---|---|
+| CLIP ViT-B/32 | **0.557** | 0.755 | 0.439 |
+| DINOv2-S/14 | 0.216 | 0.430 | 0.172 |
+
+Same CLIP, same protocol, but a same-domain catalog more than doubles top1
+(0.258 on RPC to 0.557 on NGD) despite more classes (322 vs 200). Caveat: the
+two numbers are not a controlled comparison: different datasets, class counts and
+catalog styles (NGD references are multi-angle product shots). It shows that
+retrieval quality depends strongly on catalog/query domain match, not that CLIP
+is "good" or "bad" in general. DINOv2 remains weaker in both settings.
+
 Finding: supervised classification dominates zero-shot retrieval at 200-class
-fine-grained scale (83.2% vs 25.8%); retrieval remains useful only as the
-open-set scoring signal. R7 CLIP fine-tuning was descoped: the supervised path
+fine-grained scale on RPC (83.2% vs 25.8%); we have not trained a supervised
+model on NGD, so that comparison does not extend to NGD. Retrieval remains
+useful as the open-set scoring signal. R7 CLIP fine-tuning was descoped: the supervised path
 already exceeds it.
 
 ### 5. End-to-end integration (I-series)
@@ -125,10 +147,13 @@ future work in the deployment phase.
 
 - RPC license is CC BY-NC-SA — non-commercial use only.
 - SKU-110K has a single `product` class; SKU identity comes only from RPC.
-- Detector domain gap: shelf-trained weights underperform on checkout/tabletop
-  and foreign-shelf (NGD) imagery (I1, D4).
+- Detector domain gap: shelf-trained weights fail on checkout/tabletop scenes
+  (9.2% recall, I1) and lose ~8 mAP50 points on foreign shelves (NGD 0.827 vs
+  0.909), plus a +17 count bias at the fixed threshold (D4).
 - Local 8–32B LLMs are weak tool-routers for BI (B1).
-- NGD is a proxy shelf domain pending the custom annotated shelf set.
+- NGD is a proxy shelf domain pending the custom annotated shelf set. NGD
+  detection mAP was evaluated for yolo11n@640 only; the D3 weights were not
+  re-scored on NGD.
 
 ### 9. Reproducibility
 

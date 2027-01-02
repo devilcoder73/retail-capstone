@@ -1,0 +1,10 @@
+{
+  "encoder": "clip",
+  "n_catalog_images": 1582,
+  "n_catalog_classes": 322,
+  "n_queries": 21481,
+  "n_queries_excluded": 1250,
+  "top1": 0.5567245472743355,
+  "top5": 0.7549927843210279,
+  "macro_f1": 0.43946610077448234
+}
