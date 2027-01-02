@@ -122,8 +122,9 @@ the reason originally given for skipping it was based on a misread result.
 recognition top1 on GT crops 31.5% → on matched detector crops 18.1%, but
 **detection recall on checkout scenes is only 9.2%** — a detector trained on
 shelf imagery essentially fails on tabletop checkout scenes (0–1 predictions
-per image at conf .25). Detection domain gap, not recognition, is the dominant
-error source on non-shelf scenes.
+per image at conf .25). Both stages are weak on these scenes: detection recall
+is the larger loss, but this is an out-of-domain test for a shelf detector, while
+recognition reaches only 31.5% even on ground-truth crops.
 
 **I2 shelf counting** (210 NGD images): median 108.5 detections/image; 77.3%
 of crops rejected as unknown at threshold 0.55 (expected — NGD products are
