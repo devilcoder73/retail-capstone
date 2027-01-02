@@ -4,14 +4,12 @@ Run: uv run streamlit run dashboard/app.py
 Needs: detector weights (runs/*/weights/best.pt), optional emb catalog npz or resnet ckpt,
 inventory DB (data/inventory.db). All write paths go through the agent approval gate.
 """
-import json
 import sqlite3
 import sys
 import tempfile
 import time
 from pathlib import Path
 
-import numpy as np
 import streamlit as st
 from PIL import Image, ImageDraw
 
@@ -19,7 +17,6 @@ ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "scripts"))
 import agent as ag  # noqa: E402
 import inventory_db as inv  # noqa: E402
-from ollama_bi import answer as bi_answer  # noqa: E402
 from pipeline import detect, recognize_clip  # noqa: E402
 
 DB = ROOT / "data/inventory.db"
@@ -31,7 +28,7 @@ st.sidebar.title("Controls")
 workflow = st.sidebar.radio("Workflow", ["A (non-agentic)", "B (agentic)"])
 det = st.sidebar.selectbox("Detector", WEIGHTS, format_func=lambda p: p.parent.parent.name)
 rec_choice = st.sidebar.selectbox("Recognizer", ["none"] + [p.name for p in CATALOGS])
-thresh = st.sidebar.slider("unknown reject threshold", 0.0, 0.9, 0.3, 0.05)
+thresh = st.sidebar.slider("unknown reject threshold", 0.0, 0.9, 0.55, 0.05)
 shelf = st.sidebar.text_input("shelf_id", "S1")
 
 
@@ -130,17 +127,3 @@ with right:
         if "trace" in st.session_state:
             st.json(st.session_state["trace"])
     d.close()
-
-st.subheader("BI chat (read-only, grounded)")
-q = st.chat_input("ask about stock, shelves, sales...")
-if q:
-    try:
-        r = bi_answer(q, db=str(DB))
-        st.chat_message("assistant").write(f"**[{r.get('tool')}]** {r['answer']}")
-    except Exception as e:
-        st.chat_message("assistant").write(f"BI error: {e}")
-
-with st.expander("Evaluation panel"):
-    for jf in sorted(ROOT.glob("results/*.json"))[:20]:
-        st.caption(jf.name)
-        st.json(json.loads(jf.read_text()))
