@@ -20,7 +20,7 @@ sys.path.insert(0, str(ROOT / "scripts"))
 import agent as ag  # noqa: E402
 import inventory_db as inv  # noqa: E402
 from ollama_bi import answer as bi_answer  # noqa: E402
-from pipeline import detect, recognize_clip, recognize_resnet  # noqa: E402
+from pipeline import detect, recognize_clip  # noqa: E402
 
 DB = ROOT / "data/inventory.db"
 WEIGHTS = sorted(ROOT.glob("runs/**/weights/best.pt"))
@@ -30,10 +30,7 @@ st.set_page_config(layout="wide", page_title="Retail Inventory Intelligence")
 st.sidebar.title("Controls")
 workflow = st.sidebar.radio("Workflow", ["A (non-agentic)", "B (agentic)"])
 det = st.sidebar.selectbox("Detector", WEIGHTS, format_func=lambda p: p.parent.parent.name)
-rec_choice = st.sidebar.selectbox(
-    "Recognizer", ["none"] + [p.name for p in CATALOGS] +
-    (["resnet50"] if (ROOT / "runs/resnet50/best.pt").exists() else []))
-topk = st.sidebar.slider("top-k candidates shown", 1, 5, 3)
+rec_choice = st.sidebar.selectbox("Recognizer", ["none"] + [p.name for p in CATALOGS])
 thresh = st.sidebar.slider("unknown reject threshold", 0.0, 0.9, 0.3, 0.05)
 shelf = st.sidebar.text_input("shelf_id", "S1")
 
@@ -51,9 +48,7 @@ def run_pipeline(img_path):
     img, boxes, confs = detect(det, img_path, device)
     crops = [img[int(y1):int(y2), int(x1):int(x2)] for x1, y1, x2, y2 in boxes
              if y2 - y1 > 4 and x2 - x1 > 4]
-    if rec_choice == "resnet50":
-        preds = recognize_resnet(ROOT / "runs/resnet50/best.pt", crops, device)
-    elif rec_choice != "none":
+    if rec_choice != "none":
         preds = recognize_clip(ROOT / "data/rpc/emb" / rec_choice, crops, device)
     else:
         preds = [(-1, 0.0)] * len(crops)
