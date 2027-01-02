@@ -21,12 +21,13 @@ NGD detection (yolo11n@640, 248 imgs, 22,731 boxes, class-agnostic, conf .001):
 **mAP50 0.827, mAP50-95 0.395, P 0.80, R 0.80** vs 0.909/0.561 in-domain, so
 detection transfers moderately; the count bias is mostly threshold/annotation
 effects (false positives vs unlabeled items not separated).
+D3 weights on NGD mAP50: 11s@640 .842, 11n@1280 .856, 11s@1280 **.862** (same ordering as in-domain).
 
 ## Recognition (R-series)
 
 | Method | top1 | top5 | Eval |
 |---|---|---|---|
-| R2 ResNet50 (supervised) | **0.832** | — | 20K GT val checkout crops |
+| R2 ResNet50 (trained on exemplars only) | **0.032** | — | 20K GT val checkout crops; 99.7% on training exemplars, 45/200 classes ever predicted |
 | R3 CLIP ViT-B/32 retrieval | 0.258 | 0.474 | 10K val queries vs 53.7K exemplars |
 | R5 DINOv2-S/14 retrieval | 0.199 | 0.372 | same protocol |
 | R4 text-only (names) | 0.020 | 0.101 | 200 text prompts |
@@ -40,8 +41,10 @@ queries): CLIP top1 **0.557** / top5 0.755 / macro-F1 0.439; DINOv2 0.216 / 0.43
 Not a controlled comparison with RPC (different data/classes/catalog) but shows
 catalog-domain match matters a lot for retrieval.
 
-Headline: supervised ResNet50 (83.2%) ≫ zero-shot retrieval (25.8%) on
-200-class SKU recognition; retrieval is the bottleneck for unseen products.
+Headline: a ResNet50 trained only on studio exemplars collapses on checkout-scene
+crops (3.2% top1 vs 99.7% on its own training exemplars): severe exemplar-to-checkout
+domain shift. Zero-shot CLIP retrieval (25.8%) generalizes far better on the same
+queries. Cause not yet isolated; next step is training on checkout-domain crops.
 
 ## Integration (I-series)
 
@@ -76,4 +79,4 @@ overcounts facings vs products).
 - RPC is CC BY-NC-SA (non-commercial only).
 - SKU-110K single class "product" — no SKU identity for D-series.
 - NGD as shelf-domain proxy pending custom annotated shelf set.
-- R7 CLIP fine-tune skipped (R2 supervised already dominates).
+- R7 CLIP fine-tune not run; the earlier reason (R2 dominates) was wrong, see R2.

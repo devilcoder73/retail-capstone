@@ -19,7 +19,7 @@ flowchart LR
     IMG[Shelf / checkout image] --> DET[YOLO11 detector<br/>SKU-110K, mAP50 .94]
     DET --> CROP[Per-detection crops]
     CROP --> REC{Recognizer}
-    REC -->|supervised| RN[ResNet50<br/>top1 83.2%]
+    REC -->|supervised| RN[ResNet50<br/>top1 3.2% on checkout]
     REC -->|zero-shot| CLIP[CLIP / DINOv2<br/>retrieval 25.8%]
     REC --> OOS[Open-set reject<br/>max-sim thr 0.55<br/>AUROC .962]
     OOS --> CNT[Counts per SKU]
@@ -64,7 +64,17 @@ shelves: MAE 21.8, bias +17.2 at the frozen threshold. Threshold-free detection
 quality on the same 248 NGD images (22,731 boxes, weights yolo11n@640, never
 trained or tuned on NGD) is **mAP50 0.827 / mAP50-95 0.395, P 0.80, R 0.80**
 versus 0.909 / 0.561 in-domain: detection transfers to foreign shelves with a
-moderate drop. The +17 count bias is therefore mostly a calibration and
+moderate drop. The D3 weights on NGD (conf .001, all never trained on NGD):
+
+| Run | NGD mAP50 | NGD mAP50-95 | P | R | SKU-110K val mAP50 |
+|---|---|---|---|---|---|
+| yolo11n @640 | 0.827 | 0.395 | 0.80 | 0.80 | 0.909 (test) |
+| yolo11s @640 | 0.842 | 0.406 | 0.81 | 0.82 | 0.924 |
+| yolo11n @1280 | 0.856 | 0.413 | 0.81 | 0.84 | 0.935 |
+| yolo11s @1280 | **0.862** | **0.418** | 0.81 | **0.85** | 0.943 |
+
+The ablation ordering holds out-of-domain, and the in-domain to NGD drop shrinks
+with resolution (0.909 to 0.827 for the 640 nano, 0.943 to 0.862 for 11s@1280: about 8 points in both). The +17 count bias is therefore mostly a calibration and
 annotation-convention effect at conf 0.25 (we have not separated false positives
 from unlabeled items), not a detection failure.
 
@@ -72,7 +82,7 @@ from unlabeled items), not a detection failure.
 
 | Method | top1 | top5 | Setup |
 |---|---|---|---|
-| **ResNet50 supervised** | **0.832** | — | ImageNet init, 15 ep, 48K exemplar crops, eval on 20K held-out GT val crops |
+| ResNet50 trained on exemplars only | 0.032 | — | ImageNet init, 15 ep, 48K exemplar crops (99.7% on them); eval on 20K GT val checkout crops; predicts 45/200 classes |
 | CLIP ViT-B/32 retrieval | 0.258 | 0.474 | 10K val query crops vs 53.7K exemplars, max-sim per class |
 | DINOv2-S/14 retrieval | 0.199 | 0.372 | same protocol |
 | CLIP text-only (SKU names) | 0.020 | 0.101 | 200 name prompts |
@@ -98,11 +108,13 @@ catalog styles (NGD references are multi-angle product shots). It shows that
 retrieval quality depends strongly on catalog/query domain match, not that CLIP
 is "good" or "bad" in general. DINOv2 remains weaker in both settings.
 
-Finding: supervised classification dominates zero-shot retrieval at 200-class
-fine-grained scale on RPC (83.2% vs 25.8%); we have not trained a supervised
-model on NGD, so that comparison does not extend to NGD. Retrieval remains
-useful as the open-set scoring signal. R7 CLIP fine-tuning was descoped: the supervised path
-already exceeds it.
+Finding: a ResNet50 trained on studio exemplars alone does not transfer to
+checkout-scene crops (3.2% top1, against 99.7% on its own training exemplars and
+its 10% exemplar holdout, which are near-duplicates and therefore say nothing about
+generalization). Zero-shot CLIP retrieval (25.8%) generalizes better on the same
+queries. We have not isolated the cause (domain shift is the leading hypothesis)
+and have not trained on checkout-domain crops. R7 (CLIP fine-tune) was not run;
+the reason originally given for skipping it was based on a misread result.
 
 ### 5. End-to-end integration (I-series)
 
@@ -152,8 +164,8 @@ future work in the deployment phase.
   0.909), plus a +17 count bias at the fixed threshold (D4).
 - Local 8–32B LLMs are weak tool-routers for BI (B1).
 - NGD is a proxy shelf domain pending the custom annotated shelf set. NGD
-  detection mAP was evaluated for yolo11n@640 only; the D3 weights were not
-  re-scored on NGD.
+  detection mAP is class-agnostic (single class) and conf .001, so it is not the
+  count behaviour at the deployed threshold.
 
 ### 9. Reproducibility
 
