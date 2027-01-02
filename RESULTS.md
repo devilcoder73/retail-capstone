@@ -52,7 +52,7 @@ queries. Cause not yet isolated; next step is training on checkout-domain crops.
 
 | Path | Value |
 |---|---|
-| Detection recall @IoU50 on checkout scenes | **0.092** — domain gap: shelf-trained detector misses ~91% of checkout items (0-1 preds/image at conf .25) |
+| Detection recall @IoU50 on checkout scenes (yolo11n@640 only; best model 11s@1280 found 5/10 and 7/18 products on two sample scenes, I1 not rerun) | **0.092** — domain gap: shelf-trained detector misses ~91% of checkout items (0-1 preds/image at conf .25) |
 | Recognition top1 on GT crops | 0.315 |
 | Recognition top1 on matched predicted crops | 0.181 |
 | Conclusion | both stages are weak on checkout scenes (e2e about 0.09 x 0.18 = 1.7%); detection is the larger loss but this is out-of-domain for a shelf detector; recognition is weak even on GT crops (31.5%) |

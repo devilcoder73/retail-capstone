@@ -21,12 +21,14 @@ sys.path.insert(0, str(Path(__file__).parent))
 from embed_index import load_encoder  # noqa: E402
 from inventory_db import ingest_observation  # noqa: E402
 
-CONF, IOU, MAX_DET = 0.25, 0.6, 1000
+CONF, IOU, MAX_DET = 0.25, 0.45, 1000  # conf/IoU frozen by the D4 sweep on val
 
 
 def detect(weights, image, device):
-    r = YOLO(weights).predict(source=image, imgsz=640, conf=CONF, iou=IOU,
-                              max_det=MAX_DET, verbose=False, device=device)[0]
+    model = YOLO(weights)
+    imgsz = model.ckpt.get("train_args", {}).get("imgsz", 640)  # run at the size it was trained at
+    r = model.predict(source=image, imgsz=imgsz, conf=CONF, iou=IOU,
+                      max_det=MAX_DET, verbose=False, device=device)[0]
     boxes = r.boxes.xyxy.cpu().numpy()
     return r.orig_img, boxes, r.boxes.conf.cpu().numpy()
 

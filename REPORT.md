@@ -119,13 +119,13 @@ the reason originally given for skipping it was based on a misread result.
 
 ### 5. End-to-end integration (I-series)
 
-**I1 error decomposition** (300 RPC val checkout images, CLIP recognizer):
+**I1 error decomposition** (300 RPC val checkout images, CLIP recognizer, detector yolo11n@640, the weakest of our four):
 recognition top1 on GT crops 31.5% → on matched detector crops 18.1%, but
 **detection recall on checkout scenes is only 9.2%** — a detector trained on
 shelf imagery essentially fails on tabletop checkout scenes (0–1 predictions
 per image at conf .25). Both stages are weak on these scenes: detection recall
 is the larger loss, but this is an out-of-domain test for a shelf detector, while
-recognition reaches only 31.5% even on ground-truth crops.
+recognition reaches only 31.5% even on ground-truth crops. A qualitative check with the best detector (yolo11s@1280) on two checkout scenes found 5 of 10 and 7 of 18 products, so 9.2% understates what the larger model does; I1 has not been rerun with it.
 
 **I2 shelf counting** (210 of 248 NGD images; the 38 `.jpeg` files were skipped by a glob bug, fixed in `eval_e2e.py`, rerun pending): median 108.5 detections/image; 77.3%
 of crops rejected as unknown at threshold 0.55 (expected — NGD products are
