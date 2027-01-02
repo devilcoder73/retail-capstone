@@ -27,7 +27,8 @@ D3 weights on NGD mAP50: 11s@640 .842, 11n@1280 .856, 11s@1280 **.862** (same or
 
 | Method | top1 | top5 | Eval |
 |---|---|---|---|
-| R2 ResNet50 (trained on exemplars only) | **0.032** | — | 20K GT val checkout crops; 99.7% on training exemplars, 45/200 classes ever predicted |
+| R2b ResNet50 (trained on checkout-style crops) | **0.996** | — | 20K GT test crops from separate scenes; closed set, RPC capture setup |
+| R2 ResNet50 (trained on exemplars only) | 0.032 | — | 20K GT val checkout crops; 99.7% on training exemplars, 45/200 classes ever predicted |
 | R3 CLIP ViT-B/32 retrieval | 0.258 | 0.474 | 10K val queries vs 53.7K exemplars |
 | R5 DINOv2-S/14 retrieval | 0.199 | 0.372 | same protocol |
 | R4 text-only (names) | 0.020 | 0.101 | 200 text prompts |
@@ -44,7 +45,9 @@ catalog-domain match matters a lot for retrieval.
 Headline: a ResNet50 trained only on studio exemplars collapses on checkout-scene
 crops (3.2% top1 vs 99.7% on its own training exemplars): severe exemplar-to-checkout
 domain shift. Zero-shot CLIP retrieval (25.8%) generalizes far better on the same
-queries. Cause not yet isolated; next step is training on checkout-domain crops.
+queries. Training the same ResNet on checkout-style crops (R2b) gives 99.6% top-1 on 20K
+held-out test crops, so the failure was a training-data domain problem. Caveats: closed set,
+ground-truth boxes, RPC's own capture setup; the catalog-only route is still unsolved.
 
 ## Integration (I-series)
 

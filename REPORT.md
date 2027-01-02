@@ -19,7 +19,7 @@ flowchart LR
     IMG[Shelf / checkout image] --> DET[YOLO11 detector<br/>SKU-110K, mAP50 .94]
     DET --> CROP[Per-detection crops]
     CROP --> REC{Recognizer}
-    REC -->|supervised| RN[ResNet50<br/>top1 3.2% on checkout]
+    REC -->|supervised| RN[ResNet50<br/>top1 99.6% RPC test<br/>(trained on checkout crops)]
     REC -->|zero-shot| CLIP[CLIP / DINOv2<br/>retrieval 25.8%]
     REC --> OOS[Open-set reject<br/>max-sim thr 0.55<br/>AUROC .962]
     OOS --> CNT[Counts per SKU]
@@ -83,6 +83,7 @@ from unlabeled items), not a detection failure.
 
 | Method | top1 | top5 | Setup |
 |---|---|---|---|
+| ResNet50 trained on checkout-style crops (RPC val split) | **0.996** | — | 8 epochs, 69,863 crops, whole scenes held out; tested on 20K GT crops from the separate RPC test scenes (no scene overlap) |
 | ResNet50 trained on exemplars only | 0.032 | — | ImageNet init, 15 ep, 48K exemplar crops (99.7% on them); eval on 20K GT val checkout crops; predicts 45/200 classes |
 | CLIP ViT-B/32 retrieval | 0.258 | 0.474 | 10K val query crops vs 53.7K exemplars, max-sim per class |
 | DINOv2-S/14 retrieval | 0.199 | 0.372 | same protocol |
@@ -114,8 +115,21 @@ checkout-scene crops (3.2% top1, against 99.7% on its own training exemplars and
 its 10% exemplar holdout, which are near-duplicates and therefore say nothing about
 generalization). Zero-shot CLIP retrieval (25.8%) generalizes better on the same
 queries. We have not isolated the cause (domain shift is the leading hypothesis)
-and have not trained on checkout-domain crops. R7 (CLIP fine-tune) was not run;
-the reason originally given for skipping it was based on a misread result.
+and R7 (CLIP fine-tune) was not run; the reason originally given for skipping it
+was based on a misread result.
+
+**R2b: the same ResNet50 trained on checkout-style crops** (the RPC val split, 73,602
+crops; 5% of scenes held out) reaches **99.6% top-1 on 20,000 crops from the RPC test
+scenes** (independent re-check on 3,000 other test crops: 99.6%, all 200 classes
+predicted; no scene overlap between train and test). Same architecture, same
+recipe: the only change is that training data now matches the test domain. So the
+3.2% was a training-data problem, not a model-capacity problem. What this does NOT
+show: (i) it is a closed-set, ground-truth-box result on RPC's own capture setup, so it
+is optimistic for real shelves; (ii) the catalog-only route, which is what lets you add
+a new product from its catalog photos without labelled shelf images, is still
+unsolved (3.2% ResNet, 25.8% CLIP); (iii) the specific cause inside the domain gap
+(whole-frame scale versus clutter versus background) is still untested; (iv) the
+classifier cannot name products outside the 200 RPC classes.
 
 ### 5. End-to-end integration (I-series)
 
